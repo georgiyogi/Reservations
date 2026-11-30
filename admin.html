@@ -122,10 +122,11 @@ function load(fromLogin){
 function render(){
   var trials = D.reservations.filter(function(r){return r.trial;});
   var h='<h1>PANEL</h1><div class="tabs">'+
-    tabBtn('alumnos','Alumnos ('+D.students.length+')')+tabBtn('clases','Clases')+tabBtn('prueba','Clases de prueba ('+trials.length+')')+
+    tabBtn('alumnos','Alumnos ('+D.students.length+')')+tabBtn('clases','Próximas clases')+tabBtn('pasadas','Clases pasadas')+tabBtn('prueba','Clases de prueba ('+trials.length+')')+
     '</div>';
   if(TAB==='alumnos') h+=studentsView();
-  if(TAB==='clases') h+=classesView();
+  if(TAB==='clases') h+=classesView('next');
+  if(TAB==='pasadas') h+=classesView('past');
   if(TAB==='prueba') h+=trialsView(trials);
   h+='<p style="margin-top:30px"><button class="btn ghost sm" onclick="load()">↻ Actualizar</button> <button class="btn ghost sm" onclick="logout()">Salir</button></p>';
   document.getElementById('app').innerHTML=h;
@@ -157,12 +158,11 @@ function studentCards(){
 function copyLink(i){var s=D.students[i]; var t=linkFor(s.code);
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Link copiado');},function(){prompt('Copiá el link:',t);});}
 
-function classesView(){
+function classesView(which){
   var by={}, order=[];
   D.reservations.forEach(function(r){var k=r.date; if(!by[k]){by[k]={};order.push(k);} var c=r.time+'|'+r.cls; (by[k][c]=by[k][c]||[]).push(r);});
   (D.schedule||[]).forEach(function(c){var k=c.date; if(k<D.today) return; if(!by[k]){by[k]={};order.push(k);} var key=c.time+'|'+c.name; by[k][key]=by[k][key]||[];});
   order.sort();
-  if(!order.length) return '<p class="empty">No hay clases próximas ni reservas en las últimas 2 semanas.</p>';
   var past=order.filter(function(d){return d<D.today;}), next=order.filter(function(d){return d>=D.today;});
   function block(days){return days.map(function(d){
     return '<div class="day"><h3>'+esc(dayLabel(d))+'</h3>'+Object.keys(by[d]).sort().map(function(c){
@@ -172,8 +172,8 @@ function classesView(){
           (r.phone?'<a class="btn ghost sm" target="_blank" rel="noopener" href="'+esc(waLink(r.phone,'Hi '+first(r.name)+'!'))+'">WhatsApp</a>':'')+'</div>';}).join('')+'</div>';
     }).join('')+'</div>';
   }).join('');}
-  return (next.length?'<p class="meta">Tildá quién vino a cada clase.</p>'+block(next):'<p class="empty">No hay clases próximas.</p>')+
-    (past.length?'<h2 style="font-family:Garamond,serif;font-weight:400;margin:34px 0 0">Últimas 2 semanas</h2>'+block(past.reverse()):'');
+  if(which==='past') return past.length?'<p class="meta">Últimas 2 semanas. Tildá quién vino a cada clase.</p>'+block(past.reverse()):'<p class="empty">No hay clases con reservas en las últimas 2 semanas.</p>';
+  return next.length?block(next):'<p class="empty">No hay clases próximas.</p>';
 }
 function attend(row,el){el.disabled=true; api('adminAttend',{row:row,value:el.checked}).then(function(){el.disabled=false; var r=D.reservations.find(function(x){return x.row===row;}); if(r) r.attended=el.checked; toast(el.checked?'Asistencia marcada':'Asistencia quitada');}).catch(function(e){el.disabled=false;el.checked=!el.checked;toast(e.message);});}
 

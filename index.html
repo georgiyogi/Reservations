@@ -123,8 +123,9 @@ function render(){
     var pct=s.included?Math.min(100,Math.round(s.used/s.included*100)):0;
     h+='<div class="card"><p class="hi">Hola, '+esc(s.name.split(' ')[0])+'</p>'+
        '<div class="small">'+esc(s.type)+(s.expires?' · valid until '+esc(s.expires):'')+'</div>'+
+       (s.unlimited?'<div class="row"><b>Unlimited pass 💛 ¡Gracias por practicar conmigo!</b></div></div>':
        '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
-       '<div class="row" style="justify-content:space-between"><b>'+s.used+' of '+s.included+' classes used</b><span class="small">'+s.left+' left</span></div></div>';
+       '<div class="row" style="justify-content:space-between"><b>'+s.used+' of '+s.included+' classes used</b><span class="small">'+s.left+' left</span></div></div>');
     h+='<div class="card mine-list"><p class="label">Your booked classes ('+d.mine.length+')</p>';
     if(!d.mine.length) h+='<p class="empty">No classes booked yet. Choose one below.</p>';
     d.mine.forEach(function(m,i){
@@ -167,7 +168,7 @@ function askBook(i){
   var c=DATA.classes[i], s=DATA.student;
   var h='<h2>'+esc(c.name.indexOf('Ashtanga')===0?'ASHTANGA':c.name.toUpperCase())+'</h2><p class="when">'+esc(dayLabel(c.date))+' · '+esc(c.time)+'</p>';
   if(s){
-    h+='<p style="margin:0">This uses 1 class of your '+esc(s.type)+'. You\'ll have '+(s.left-1)+' left.</p>';
+    h+=s.unlimited?'<p style="margin:0">Unlimited pass 💛 ¡Gracias por practicar conmigo!</p>':'<p style="margin:0">This uses 1 class of your '+esc(s.type)+'. You\'ll have '+(s.left-1)+' left.</p>';
   } else {
     h+='<p style="margin:0 0 4px">Your trial class: 75 minutes, €14.</p>'+
        '<label for="fName">Name *</label><input type="text" id="fName" autocomplete="name">'+
@@ -203,7 +204,7 @@ function doBook(i){
   openM('<h2>YOU\'RE IN!</h2><p class="when">'+esc(c.name)+' · '+esc(when)+'</p><p class="ok">'+linkMsg+' See you on the mat.</p>'+
     '<div class="conf" id="conf"><span class="spin"></span>Saving your spot…</div><div id="extra"></div>'+
     '<div class="actions"><button class="btn ghost" onclick="closeM()">Done</button></div>');
-  c.taken++; if(st){st.used++;st.left--;DATA.mine.push({date:c.date,time:c.time,name:c.name});} render();
+  c.taken++; if(st){st.used++;if(!st.unlimited)st.left--;DATA.mine.push({date:c.date,time:c.time,name:c.name});} render();
   run('book',f,function(r){
     var el=document.getElementById('conf'); if(el){el.className='conf done';el.innerHTML='<span class="tick">✓</span>Confirmed! Your spot is saved.';burst(el);}
     var x='';
